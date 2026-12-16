@@ -37,3 +37,6 @@ PDF and audio AI processing require further verification. Cloud sessions are not
 Caleb Pae - CIS3100
 
 Automatic deployment is configured for pushes to the main branch.
+
+## Administration
+Administrators can promote, demote, suspend and reactivate users, view 2FA enrollment status and account creation dates.

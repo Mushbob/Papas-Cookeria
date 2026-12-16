@@ -81,6 +81,6 @@ $user = Auth::requireLogin();
 
 </div>
 
-</body>
+<?php if ((Auth::user()['role'] ?? '') === 'admin'): ?><p class="container"><a class="btn btn-outline-primary" href="/admin.php">Administration</a></p><?php endif; ?></body>
 </html>
 

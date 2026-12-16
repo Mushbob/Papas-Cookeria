@@ -1,0 +1,67 @@
+:root {
+    --cream: #FFF9EF;
+    --terracotta: #A34826;
+    --honey: #E8B44F;
+    --herb: #587B54;
+    --dark: #302820;
+}
+
+body {
+    background: var(--cream);
+    color: var(--dark);
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+}
+
+.brand {
+    color: var(--terracotta);
+    font-weight: 800;
+}
+
+.auth-container {
+    max-width: 450px;
+    margin: 60px auto;
+    padding: 20px;
+}
+
+.auth-card {
+    background: white;
+    padding: 32px;
+    border-radius: 20px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+}
+
+.btn-primary {
+    background-color: var(--terracotta);
+    border-color: var(--terracotta);
+}
+
+.btn-primary:hover {
+    background-color: #85391E;
+    border-color: #85391E;
+}
+
+.form-control {
+    border-radius: 10px;
+    padding: 12px;
+}
+
+a {
+    color: var(--terracotta);
+}
+
+.tagline {
+    color: var(--herb);
+}
+
+.navbar-cookeria {
+    background: white;
+    border-bottom: 1px solid #E8DFD3;
+}
+
+.dashboard-card {
+    background: white;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+}

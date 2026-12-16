@@ -1,0 +1,15 @@
+<?php
+require_once __DIR__.'/../shared/Auth.php';
+require_once __DIR__.'/../shared/Cloud.php';
+$u=Auth::requireLogin();$error='';
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ $q=trim((string)($_POST['query']??''));$m=$_POST['mode']??'';
+ if(!Auth::verifyCsrf((string)($_POST['csrf_token']??''))||strlen($q)<1||strlen($q)>500||!in_array($m,['keyword','semantic','visual'],true)){$error='Invalid search request.';}
+ else{$s=Database::connect()->prepare('INSERT INTO search_jobs(user_id,query,mode) VALUES (?,?,?) RETURNING id');$s->execute([$u['id'],$q,$m]);$id=$s->fetchColumn();try{queueCloud("search",$id);}catch(Throwable $e){Database::connect()->prepare("UPDATE search_jobs SET status='FAILED' WHERE id=? AND status='PENDING'")->execute([$id]);}header("Location: /search.php?id=".$id,true,303);exit;}
+}
+$id=$_GET['id']??'';
+?>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Culinary Search</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"></head><body><main class="container py-5"><a href="/dashboard.php">Back to dashboard</a><h1 class="brand mt-3">Intelligent Culinary Search</h1><p>Search your private culinary library.</p><form method="post" class="dashboard-card"><input type="hidden" name="csrf_token" value="<?=htmlspecialchars(Auth::csrfToken())?>"><label for="query">What are you looking for?</label><input id="query" name="query" class="form-control mb-3" required maxlength="500" placeholder="Steak with rosemary"><label for="mode">Search mode</label><select id="mode" name="mode" class="form-select mb-3"><option value="semantic">Semantic search</option><option value="visual">Visual search (text to image)</option><option value="keyword">Keyword search</option></select><button class="btn btn-primary">Search</button></form><p role="status" id="status" class="mt-3"><?=htmlspecialchars($error)?></p><div id="results"></div></main><script>
+const id=<?=json_encode($id,JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT)?>;const statusEl=document.getElementById('status');
+async function poll(){try{const r=await fetch('/search_status.php?id='+encodeURIComponent(id),{cache:'no-store'});if(!r.ok)throw Error();const j=await r.json();statusEl.textContent=j.status;if(j.status==='PENDING'||j.status==='PROCESSING'){setTimeout(poll,2000);return;}if(j.status==='FAILED'){statusEl.textContent='Search failed. Please try again.';return;}statusEl.textContent=j.results.length+' results';for(const a of j.results){const card=document.createElement('article');card.className='dashboard-card mb-3';for(const [tag,value] of [['h3',a.title||a.filename],['p',a.filename],['p',a.summary||''],['p',a.calories? 'Estimated calories: '+a.calories:''],['p',a.score==null?'':'Cosine similarity: '+Number(a.score).toFixed(3)]]){const e=document.createElement(tag);e.textContent=value;card.append(e);}document.getElementById('results').append(card);}}catch(e){statusEl.textContent='Unable to retrieve search results. Reload to retry.';}}
+if(id)poll();</script></body></html>

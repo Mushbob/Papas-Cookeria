@@ -1,0 +1,22 @@
+{
+    "name": "cis3100/papas-cookeria",
+    "description": "AI-powered culinary workspace and multimodal smart asset management platform",
+    "type": "project",
+    "require": {
+        "php": "^8.3",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-json": "*",
+        "ext-fileinfo": "*",
+        "google/cloud-storage": "^2.6",
+        "google/cloud-ai-platform": "^1.67",
+        "google/cloud-pubsub": "^2.24"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "platform": {
+            "php": "8.3.0"
+        }
+    }
+}

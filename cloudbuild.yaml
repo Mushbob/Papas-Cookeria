@@ -1,0 +1,17 @@
+steps:
+- name: gcr.io/cloud-builders/docker
+  args: ["build", "-f", "app-processor/Dockerfile", "-t", "us-central1-docker.pkg.dev/$PROJECT_ID/cookeria-local-images/app:$COMMIT_SHA", "."]
+- name: gcr.io/cloud-builders/docker
+  args: ["build", "-f", "ai-worker/Dockerfile", "-t", "us-central1-docker.pkg.dev/$PROJECT_ID/cookeria-local-images/worker:$COMMIT_SHA", "."]
+- name: gcr.io/cloud-builders/docker
+  args: ["push", "us-central1-docker.pkg.dev/$PROJECT_ID/cookeria-local-images/app:$COMMIT_SHA"]
+- name: gcr.io/cloud-builders/docker
+  args: ["push", "us-central1-docker.pkg.dev/$PROJECT_ID/cookeria-local-images/worker:$COMMIT_SHA"]
+- name: gcr.io/google.com/cloudsdktool/cloud-sdk
+  entrypoint: gcloud
+  args: ["run", "services", "update", "cookeria-local-app", "--image=us-central1-docker.pkg.dev/$PROJECT_ID/cookeria-local-images/app:$COMMIT_SHA", "--region=us-central1"]
+- name: gcr.io/google.com/cloudsdktool/cloud-sdk
+  entrypoint: gcloud
+  args: ["run", "services", "update", "cookeria-local-worker", "--image=us-central1-docker.pkg.dev/$PROJECT_ID/cookeria-local-images/worker:$COMMIT_SHA", "--region=us-central1"]
+options:
+  logging: CLOUD_LOGGING_ONLY

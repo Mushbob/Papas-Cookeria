@@ -1,0 +1,11 @@
+services:
+  ai-worker:
+    environment:
+      GOOGLE_APPLICATION_CREDENTIALS: /tmp/cookeria-adc.json
+      AI_PROJECT: papas-cookeria-cis3100
+      AI_MODEL: gemini-3.8-flash
+    volumes:
+      - type: bind
+        source: ${COOKERIA_ADC}
+        target: /tmp/cookeria-adc.json
+        read_only: true

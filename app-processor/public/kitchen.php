@@ -1,0 +1,24 @@
+<?php
+require_once __DIR__.'/../shared/Auth.php';
+$u=Auth::requireLogin(); $db=Database::connect(); $error='';
+function h($x){return htmlspecialchars((string)$x,ENT_QUOTES,'UTF-8');}
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ if(!Auth::verifyCsrf($_POST['csrf_token']??'')){http_response_code(403);exit('Invalid token');}
+ try{
+ $action=$_POST['action']??'';
+ if($action==='recipe'){
+ $t=trim($_POST['title']??'');$i=trim($_POST['ingredients']??'');$s=trim($_POST['instructions']??'');$c=trim($_POST['calories']??'');
+ if(!$t||strlen($t)>150||!$i||!$s||strlen($i)>20000||strlen($s)>20000||($c!==''&&(!ctype_digit($c)||strlen($c)>6)))throw new RuntimeException('Invalid recipe');
+ $db->prepare('INSERT INTO kitchen_recipes(user_id,title,ingredients,instructions,calories) VALUES(?,?,?,?,?)')->execute([$u['id'],$t,$i,$s,$c===''?null:(int)$c]);
+ }elseif($action==='pantry'){
+ $i=trim($_POST['ingredient']??'');$q=trim($_POST['quantity']??'');if(!$i||!$q||strlen($i)>150||strlen($q)>100)throw new RuntimeException('Invalid ingredient');
+ $db->prepare('INSERT INTO kitchen_pantry(user_id,ingredient,quantity) VALUES(?,?,?)')->execute([$u['id'],$i,$q]);
+ }elseif(in_array($action,['delete_recipe','delete_pantry'],true)){
+ $table=$action==='delete_recipe'?'kitchen_recipes':'kitchen_pantry';$db->prepare("DELETE FROM $table WHERE id=? AND user_id=?")->execute([$_POST['id']??'',$u['id']]);
+ }else throw new RuntimeException('Invalid action');
+ header('Location: /kitchen.php',true,303);exit;
+ }catch(Throwable $e){$error='Unable to save change. Check your inputs.';error_log('Kitchen operation failed');}
+}
+$r=$db->prepare('SELECT * FROM kitchen_recipes WHERE user_id=? ORDER BY created_at DESC');$r->execute([$u['id']]);$recipes=$r->fetchAll();
+$p=$db->prepare('SELECT * FROM kitchen_pantry WHERE user_id=? ORDER BY created_at DESC');$p->execute([$u['id']]);$pantry=$p->fetchAll();$csrf=h(Auth::csrfToken());
+?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Kitchen | Papa's Cookeria</title><link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"><link rel="stylesheet" href="/css/style.css"></head><body><main class="container py-4"><a href="/dashboard.php">Dashboard</a><h1>My Kitchen</h1><p>Welcome, Chef <?=h($u['username'])?>. Your recipes and pantry are private.</p><nav class="d-flex gap-3 mb-4"><a href="/assets.php">Smart assets</a><a href="/search.php">Intelligent search</a></nav><p role="alert"><?=h($error)?></p><div class="row g-4"><section class="col-md-7"><div class="dashboard-card p-3"><h2>Recipe collection (<?=count($recipes)?>)</h2><form method="post"><input type="hidden" name="csrf_token" value="<?=$csrf?>"><input type="hidden" name="action" value="recipe"><label>Recipe name<input class="form-control mb-2" name="title" maxlength="150" required></label><label class="d-block">Ingredients<textarea class="form-control mb-2" name="ingredients" required></textarea></label><label class="d-block">Instructions<textarea class="form-control mb-2" name="instructions" required></textarea></label><label>Estimated calories per serving<input class="form-control mb-2" type="number" min="0" max="999999" name="calories"></label><button class="btn btn-primary d-block">Save recipe</button></form></div><?php foreach($recipes as $a):?><article class="dashboard-card p-3 mt-3"><h3><?=h($a['title'])?></h3><p>Estimated calories per serving: <?=h($a['calories']??'Not provided')?></p><h4>Ingredients</h4><p><?=nl2br(h($a['ingredients']))?></p><h4>Instructions</h4><p><?=nl2br(h($a['instructions']))?></p><form method="post"><input type="hidden" name="csrf_token" value="<?=$csrf?>"><input type="hidden" name="action" value="delete_recipe"><input type="hidden" name="id" value="<?=h($a['id'])?>"><button class="btn btn-outline-danger">Delete recipe</button></form></article><?php endforeach;?></section><section class="col-md-5"><div class="dashboard-card p-3"><h2>Pantry (<?=count($pantry)?>)</h2><form method="post"><input type="hidden" name="csrf_token" value="<?=$csrf?>"><input type="hidden" name="action" value="pantry"><label>Ingredient<input class="form-control mb-2" name="ingredient" maxlength="150" required></label><label>Quantity<input class="form-control mb-2" name="quantity" maxlength="100" required></label><button class="btn btn-primary d-block">Add ingredient</button></form></div><?php foreach($pantry as $a):?><article class="dashboard-card p-3 mt-3"><strong><?=h($a['ingredient'])?></strong><p><?=h($a['quantity'])?></p><form method="post"><input type="hidden" name="csrf_token" value="<?=$csrf?>"><input type="hidden" name="action" value="delete_pantry"><input type="hidden" name="id" value="<?=h($a['id'])?>"><button class="btn btn-outline-danger">Remove</button></form></article><?php endforeach;?></section></div></main></body></html>

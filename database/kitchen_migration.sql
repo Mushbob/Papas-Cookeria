@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS kitchen_recipes(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid NOT NULL REFERENCES users(id),title varchar(150) NOT NULL,ingredients text NOT NULL,instructions text NOT NULL,calories integer CHECK(calories>=0),created_at timestamptz DEFAULT now());
+CREATE TABLE IF NOT EXISTS kitchen_pantry(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid NOT NULL REFERENCES users(id),ingredient varchar(150) NOT NULL,quantity varchar(100) NOT NULL,created_at timestamptz DEFAULT now());
+CREATE INDEX IF NOT EXISTS kitchen_recipes_owner ON kitchen_recipes(user_id);
+CREATE INDEX IF NOT EXISTS kitchen_pantry_owner ON kitchen_pantry(user_id);

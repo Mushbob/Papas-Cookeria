@@ -35,3 +35,5 @@ Papa's Cookeria provides a unified culinary workspace with AI-assisted recipe di
 PDF and audio AI processing require further verification. Cloud sessions are not durable across container restarts. Social community and reward features remain future enhancements.
 ## Author
 Caleb Pae - CIS3100
+
+Automatic deployment is configured for pushes to the main branch.
